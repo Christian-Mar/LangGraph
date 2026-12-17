@@ -10,13 +10,15 @@ class State(TypedDict):
 
 
 def begroet(state: State) -> dict:
-    return {"logboek": [f"Hallo {state['naam']}!"]}
+    # GEWIJZIGD: begroet geeft nu ook "naam" terug. Omdat "naam" geen reducer heeft,
+    # vervangt "Dr. Christian" de oude waarde voor alle volgende nodes.
+    # De begroeting zelf gebruikt nog de OUDE naam: deze node leest de state
+    # zoals hij binnenkwam, zijn eigen update wordt pas na afloop verwerkt.
+    return {"naam": "Dr. " + state["naam"], "logboek": [f"Hallo {state['naam']}!"]}
 
 
-# NIEUW: telt de letters in de naam en voegt een regel toe aan het logboek.
-# Ze geeft alleen "logboek" terug; "naam" blijft dus onveranderd.
 def tel_letters(state: State) -> dict:
-    aantal = sum(teken.isalpha() for teken in state["naam"])  # telt alleen letters, geen spaties of tekens
+    aantal = sum(teken.isalpha() for teken in state["naam"])
     return {"logboek": [f"Je naam heeft {aantal} letters."]}
 
 
@@ -30,13 +32,13 @@ def sluit_af(state: State) -> dict:
 
 builder = StateGraph(State)
 builder.add_node("begroet", begroet)
-builder.add_node("tel_letters", tel_letters)  # NIEUW: de node registreren
+builder.add_node("tel_letters", tel_letters)
 builder.add_node("maak_hoofdletters", maak_hoofdletters)
 builder.add_node("sluit_af", sluit_af)
 
 builder.add_edge(START, "begroet")
-builder.add_edge("begroet", "tel_letters")            # GEWIJZIGD: was begroet -> maak_hoofdletters
-builder.add_edge("tel_letters", "maak_hoofdletters")  # NIEUW: na tel_letters gaat het verder zoals voorheen
+builder.add_edge("begroet", "tel_letters")
+builder.add_edge("tel_letters", "maak_hoofdletters")
 builder.add_edge("maak_hoofdletters", "sluit_af")
 builder.add_edge("sluit_af", END)
 
