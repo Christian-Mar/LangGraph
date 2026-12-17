@@ -19,7 +19,7 @@ Een API-sleutel maak je aan op [OpenRouter](https://openrouter.ai/keys). Les 01,
 
 | Les | Bestand | Wat je leert |
 |---|---|---|
-| 01 | `lessen/01_state_en_nodes.py` | State, nodes, edges, reducers, graph tekenen |
+| 01 | `lessen/01_state_en_nodes.py` | State, nodes, edges, reducers, stap voor stap volgen met `stream()` |
 | 02 | `lessen/02_conditionele_edges.py` | Routeren met conditionele edges, lussen |
 | 03 | `lessen/03_eerste_llm_node.py` | `MessagesState` en een LLM aanroepen in een node |
 | 04 | `lessen/04_tools_agent.py` | `@tool`, `bind_tools`, `ToolNode`, `tools_condition`: de agent-lus |

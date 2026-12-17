@@ -93,19 +93,30 @@ graph = builder.compile()
 # Dit blok draait alleen als je het bestand rechtstreeks uitvoert,
 # niet als een ander bestand het importeert.
 if __name__ == "__main__":
-    # invoke(begin_state): voert de hele graph uit van START tot END en geeft
-    # de EINDSTATE terug. De begin_state moet de velden van State bevatten.
-    resultaat = graph.invoke({"naam": "Christian", "logboek": []})
+    begin_state = {"naam": "Christian", "logboek": []}
 
-    # Verwacht:
-    # {'naam': 'CHRISTIAN',
-    #  'logboek': ['Hallo Christian!', 'Naam omgezet naar hoofdletters.', 'Tot ziens, CHRISTIAN.']}
-    print("Eindstate:", resultaat)
+    # stream() doet hetzelfde als invoke(), maar geeft je tussendoor iets terug,
+    # zodat je kunt zien wat er gebeurt. Met twee stream modes krijg je paren
+    # (mode, gegevens):
+    #   "updates" -> {node_naam: wat die node teruggaf}   (de ruwe update)
+    #   "values"  -> de VOLLEDIGE state nadat de update verwerkt is
+    #               (het allereerste "values"-item is de begin_state)
+    stap = 0
+    for mode, gegevens in graph.stream(begin_state, stream_mode=["updates", "values"]):
+        if mode == "updates":
+            stap += 1
+            for node_naam, update in gegevens.items():
+                print(f"\nStap {stap}: node '{node_naam}' wordt uitgevoerd")
+                print(f"  geeft terug (update): {update}")
+        else:  # mode == "values"
+            label = "  state daarna        :" if stap else "START, begin-state     :"
+            print(f"{label} {gegevens}")
 
-    # get_graph() geeft de structuur terug; draw_mermaid() maakt er tekst van
-    # die je als diagram kunt bekijken.
-    print("\nDe graph als Mermaid-diagram (plak in https://mermaid.live):\n")
-    print(graph.get_graph().draw_mermaid())
+    print("\nEND: de graph is klaar. De laatste state hierboven is het resultaat.")
+    print("Tip: zie hoe 'naam' vervangen wordt, maar 'logboek' telkens langer wordt.")
+
+    # Wil je alleen het eindresultaat, zonder tussenstappen? Gebruik dan:
+    #     resultaat = graph.invoke(begin_state)
 
 
 # ---------------------------------------------------------------------------
