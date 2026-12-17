@@ -1,56 +1,122 @@
 """Les 01: State, nodes en edges. Geen LLM nodig.
 
-Kernideeën
-- State:  een TypedDict die door de hele graph reist.
-- Node:   een gewone functie die de state krijgt en een *gedeeltelijke update* teruggeeft.
-- Edge:   bepaalt welke node daarna komt. START en END zijn het begin en einde.
-- Reducer: bepaalt hoe een update wordt samengevoegd. Zonder reducer wordt een
-           veld overschreven; met `operator.add` wordt een lijst aangevuld.
+Een LangGraph-programma bestaat altijd uit dezelfde vier bouwstenen:
+
+  1. State   - het "geheugen" dat door de graph reist (een TypedDict).
+  2. Nodes   - gewone Python-functies die de state lezen en een update teruggeven.
+  3. Edges   - de pijlen: welke node komt na welke.
+  4. Compile - de bouwtekening omzetten in een uitvoerbare graph.
+
+Deze les bouwt de eenvoudigst mogelijke graph, een rechte lijn:
+
+    START -> begroet -> maak_hoofdletters -> sluit_af -> END
 
 Uitvoeren: uv run lessen/01_state_en_nodes.py
 """
 
+# `operator.add` is de gewone "+"-functie als object: operator.add(a, b) == a + b.
+# Voor twee lijsten betekent dat: aan elkaar plakken. We gebruiken hem hieronder als reducer.
 import operator
+
+# Annotated: hiermee hang je extra informatie (hier: een reducer) aan een type.
+# TypedDict:  een dict waarvan je de sleutels en hun types vastlegt.
 from typing import Annotated, TypedDict
 
+# StateGraph: de "bouwer" waarmee je de graph samenstelt.
+# START / END: speciale, ingebouwde nodes voor het begin- en eindpunt.
 from langgraph.graph import END, START, StateGraph
 
 
+# ---------------------------------------------------------------------------
+# 1. STATE: welke gegevens reizen er door de graph?
+# ---------------------------------------------------------------------------
 class State(TypedDict):
-    naam: str                                   # wordt overschreven
-    logboek: Annotated[list[str], operator.add]  # wordt aangevuld (reducer)
+    # Gewoon veld, ZONDER reducer: als een node een nieuwe waarde teruggeeft,
+    # wordt de oude waarde OVERSCHREVEN.
+    naam: str
+
+    # Veld MET reducer: Annotated[type, reducer].
+    # Geeft een node {"logboek": ["iets"]} terug, dan doet LangGraph:
+    #     nieuw_logboek = operator.add(oud_logboek, ["iets"])   ->  oud + nieuw
+    # De lijst wordt dus AANGEVULD in plaats van vervangen.
+    logboek: Annotated[list[str], operator.add]
 
 
+# ---------------------------------------------------------------------------
+# 2. NODES: gewone functies. Ze krijgen de huidige state binnen en geven een
+#    dict terug met ALLEEN de velden die ze willen wijzigen.
+# ---------------------------------------------------------------------------
 def begroet(state: State) -> dict:
+    # We lezen `naam` uit de state, maar wijzigen hem niet.
+    # We geven alleen `logboek` terug. Dankzij de reducer komt dit erbij.
+    # Let op: altijd een LIJST teruggeven, want de reducer plakt lijsten aan elkaar.
     return {"logboek": [f"Hallo {state['naam']}!"]}
 
 
 def maak_hoofdletters(state: State) -> dict:
+    # Deze node wijzigt TWEE velden:
+    # - `naam` heeft geen reducer, dus "Christian" wordt vervangen door "CHRISTIAN".
+    # - `logboek` heeft wel een reducer, dus deze regel wordt eraan toegevoegd.
     return {"naam": state["naam"].upper(), "logboek": ["Naam omgezet naar hoofdletters."]}
 
 
 def sluit_af(state: State) -> dict:
+    # Deze node ziet al de NIEUWE naam ("CHRISTIAN"): de vorige node heeft de
+    # state aangepast voordat deze node werd uitgevoerd.
     return {"logboek": [f"Tot ziens, {state['naam']}."]}
 
 
+# ---------------------------------------------------------------------------
+# 3. DE GRAPH BOUWEN: nodes registreren en met edges verbinden.
+# ---------------------------------------------------------------------------
+# De bouwer moet weten welke state-vorm hij gebruikt (en welke reducers).
 builder = StateGraph(State)
+
+# add_node("naam", functie): de naam (string) gebruik je straks in de edges.
 builder.add_node("begroet", begroet)
 builder.add_node("maak_hoofdletters", maak_hoofdletters)
 builder.add_node("sluit_af", sluit_af)
 
-builder.add_edge(START, "begroet")
+# add_edge(van, naar): "na node X komt altijd node Y".
+builder.add_edge(START, "begroet")                 # hier begint de graph
 builder.add_edge("begroet", "maak_hoofdletters")
 builder.add_edge("maak_hoofdletters", "sluit_af")
-builder.add_edge("sluit_af", END)
+builder.add_edge("sluit_af", END)                  # hier stopt de graph
 
+# ---------------------------------------------------------------------------
+# 4. COMPILE: controleert de structuur (bv. of elke node bereikbaar is) en
+#    levert een uitvoerbare graph op met invoke(), stream(), get_graph(), ...
+# ---------------------------------------------------------------------------
 graph = builder.compile()
 
+
+# Dit blok draait alleen als je het bestand rechtstreeks uitvoert,
+# niet als een ander bestand het importeert.
 if __name__ == "__main__":
+    # invoke(begin_state): voert de hele graph uit van START tot END en geeft
+    # de EINDSTATE terug. De begin_state moet de velden van State bevatten.
     resultaat = graph.invoke({"naam": "Christian", "logboek": []})
+
+    # Verwacht:
+    # {'naam': 'CHRISTIAN',
+    #  'logboek': ['Hallo Christian!', 'Naam omgezet naar hoofdletters.', 'Tot ziens, CHRISTIAN.']}
     print("Eindstate:", resultaat)
+
+    # get_graph() geeft de structuur terug; draw_mermaid() maakt er tekst van
+    # die je als diagram kunt bekijken.
     print("\nDe graph als Mermaid-diagram (plak in https://mermaid.live):\n")
     print(graph.get_graph().draw_mermaid())
 
-# Probeer zelf:
-# 1. Haal de reducer weg (alleen `logboek: list[str]`). Wat blijft er over in het logboek?
-# 2. Voeg een node toe tussen begroet en maak_hoofdletters.
+
+# ---------------------------------------------------------------------------
+# PROBEER ZELF
+# ---------------------------------------------------------------------------
+# 1. Vervang `Annotated[list[str], operator.add]` door gewoon `list[str]`.
+#    Voorspel eerst: wat staat er op het einde in het logboek? Voer dan uit.
+#    (Antwoord: alleen de laatste regel, want zonder reducer wordt het logboek
+#    telkens overschreven.)
+# 2. Voeg een node `tel_letters` toe tussen begroet en maak_hoofdletters die
+#    "Je naam heeft N letters." aan het logboek toevoegt. Vergeet niet de
+#    edges aan te passen.
+# 3. Laat begroet ook `naam` teruggeven, bv. "Dr. " + naam. Wat verandert er
+#    in de volgende nodes?
