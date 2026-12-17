@@ -1,6 +1,6 @@
 # LangGraph leren
 
-Een leeromgeving om stap voor stap een AI-agent te bouwen met [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) en Claude (`anthropic/claude-opus-5.5`, via OpenRouter).
+Een leeromgeving om stap voor stap een AI-agent te bouwen met [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) en het gratis model GLM 5.3 van Z.ai (`z-ai/glm-5.3:free`, via OpenRouter).
 
 - Python 3.15, beheerd met [uv](https://docs.astral.sh/uv/)
 - LangGraph 1.3, langchain-openai (OpenRouter), LangGraph CLI + Studio, pytest
@@ -21,7 +21,7 @@ Een API-sleutel maak je aan op [OpenRouter](https://openrouter.ai/keys). Les 01,
 |---|---|---|
 | 01 | `lessen/01_state_en_nodes.py` | State, nodes, edges, reducers, graph tekenen |
 | 02 | `lessen/02_conditionele_edges.py` | Routeren met conditionele edges, lussen |
-| 03 | `lessen/03_eerste_llm_node.py` | `MessagesState` en Claude aanroepen in een node |
+| 03 | `lessen/03_eerste_llm_node.py` | `MessagesState` en een LLM aanroepen in een node |
 | 04 | `lessen/04_tools_agent.py` | `@tool`, `bind_tools`, `ToolNode`, `tools_condition`: de agent-lus |
 | 05 | `lessen/05_geheugen.py` | Checkpointer + `thread_id`: een chat met geheugen |
 | 06 | `lessen/06_human_in_the_loop.py` | `interrupt()` en `Command(resume=...)` |
