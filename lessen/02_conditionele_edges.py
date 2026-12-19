@@ -9,8 +9,9 @@ Kernideeën
 Uitvoeren: uv run lessen/02_conditionele_edges.py
 """
 
+import operator
 import random
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -19,12 +20,18 @@ class State(TypedDict):
     doel: int
     gok: int
     pogingen: int
+    # NIEUW: onthoudt alle gokken. Met een reducer (zoals het logboek in les 01):
+    # elke update wordt aan de lijst toegevoegd in plaats van de lijst te vervangen.
+    eerdere_gokken: Annotated[list[int], operator.add]
 
 
 def raad(state: State) -> dict:
-    gok = random.randint(1, 10)
-    print(f"  poging {state['pogingen'] + 1}: ik gok {gok}")
-    return {"gok": gok, "pogingen": state["pogingen"] + 1}
+    # GEWIJZIGD: kies alleen uit de getallen die nog niet geprobeerd zijn.
+    beschikbaar = [n for n in range(1, 11) if n not in state["eerdere_gokken"]]
+    gok = random.choice(beschikbaar)
+    print(f"  poging {state['pogingen'] + 1}: ik gok {gok}  (al geprobeerd: {state['eerdere_gokken']})")
+    # NIEUW: de gok als lijst teruggeven, zodat de reducer hem toevoegt.
+    return {"gok": gok, "pogingen": state["pogingen"] + 1, "eerdere_gokken": [gok]}
 
 
 def router(state: State) -> Literal["raad", "gewonnen", "opgegeven"]:
@@ -57,7 +64,7 @@ builder.add_edge("opgegeven", END)
 graph = builder.compile()
 
 if __name__ == "__main__":
-    graph.invoke({"doel": 7, "gok": 0, "pogingen": 0})
+    graph.invoke({"doel": 7, "gok": 0, "pogingen": 0, "eerdere_gokken": []})  # GEWIJZIGD: begint met een lege lijst
     print()
     print(graph.get_graph().draw_mermaid())
 
